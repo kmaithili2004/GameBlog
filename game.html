@@ -1,0 +1,1683 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>GameBlog – Play All Games</title>
+<style>
+/* ---------- Reset & Font ---------- */
+*{margin:0;padding:0;box-sizing:border-box;font-family:'Poppins',sans-serif;}
+body{transition:0.3s;background:linear-gradient(135deg,purple,magenta);color:#1E1E1E;overflow-x:hidden;}
+.dark-mode{background:#1A1A2E;color:#EAEAEA;}
+
+/* ---------- Login Page ---------- */
+#login-page{display:flex;justify-content:center;align-items:center;height:100vh;animation:fadeIn 1s;}
+.login-box{background:white;padding:30px;border-radius:15px;box-shadow:0 10px 25px rgba(0,0,0,0.2);width:350px;text-align:center;transition:0.3s;}
+.login-box:hover{transform:scale(1.03);}
+.login-box h2{margin-bottom:15px;background:linear-gradient(45deg,purple,magenta);-webkit-background-clip:text;color:transparent;animation:textGlow 2s infinite alternate;}
+.login-box input{width:90%;padding:12px;margin:10px 0;border-radius:8px;border:1px solid #ccc;transition:0.3s;}
+.login-box input:focus{border-color:magenta;box-shadow:0 0 8px magenta;}
+.login-box button{padding:12px 20px;border:none;border-radius:8px;background:linear-gradient(45deg,purple,magenta);color:white;cursor:pointer;transition:0.3s;font-weight:600;}
+.login-box button:hover{background:linear-gradient(45deg,magenta,purple);transform:scale(1.05);}
+
+/* ---------- Home Page ---------- */
+#home-page{display:none;padding:20px;max-width:1200px;margin:0 auto;}
+header{font-size:3rem;font-weight:800;text-align:center;background:linear-gradient(45deg,purple,magenta);-webkit-background-clip:text;color:transparent;animation:textGlow 2s infinite alternate;}
+.tagline{text-align:center;font-size:1.5rem;margin:5px 0 20px 0;color:#FF6EC7;animation:slideDown 1s;}
+.dark-mode .tagline{color:#FFD3E0;}
+
+/* ---------- Game Grid ---------- */
+.game-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:20px;}
+.game-card{background:white;border-radius:15px;padding:15px;box-shadow:0 10px 20px rgba(0,0,0,0.1);text-align:center;transition:0.3s;position:relative;overflow:hidden;}
+.dark-mode .game-card{background:#2E2E3A;}
+.game-card:hover{transform:scale(1.03);box-shadow:0 15px 25px rgba(0,0,0,0.3);}
+.game-card img{width:100%;border-radius:12px;margin-bottom:10px;}
+.game-card h3{margin:5px 0;background:linear-gradient(45deg,purple,magenta);-webkit-background-clip:text;color:transparent;}
+.game-card button{padding:8px 15px;border:none;border-radius:8px;background:linear-gradient(45deg,purple,magenta);color:white;cursor:pointer;transition:0.3s;font-weight:600;margin-bottom:10px;}
+.game-card button:hover{transform:scale(1.05);}
+
+/* ---------- Likes & Ratings ---------- */
+.comments-box{margin-top:10px;text-align:left;}
+.comment{background:#F5F5F7;padding:5px 10px;margin-bottom:5px;border-radius:5px;}
+.like-btn{cursor:pointer;font-size:1.2rem;color:#aaa;transition:0.3s;}
+.like-btn.liked{color:#FF3D7F;}
+.rating span{cursor:pointer;font-size:1.2rem;color:#ccc;transition:0.3s;}
+.rating span:hover,.rating span.active{color:gold;transform:scale(1.2);}
+
+/* ---------- Modal ---------- */
+.modal{display:none;position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.8);justify-content:center;align-items:center;z-index:1000;animation:fadeIn 0.5s;}
+.modal-content{background:#F5F5F7;padding:20px;border-radius:15px;width:90%;max-width:900px;position:relative;max-height:90%;overflow:auto;}
+.dark-mode .modal-content{background:#2E2E3A;}
+.close-btn{position:absolute;top:10px;right:10px;cursor:pointer;font-weight:bold;font-size:1.5rem;color:#333;}
+.close-btn:hover{color:red;}
+
+/* ---------- Toggle Dark Mode ---------- */
+.toggle-btn{position:fixed;top:20px;right:20px;background:linear-gradient(45deg,purple,magenta);padding:10px 15px;border-radius:8px;cursor:pointer;color:white;z-index:1001;transition:0.3s;}
+.toggle-btn:hover{background:linear-gradient(45deg,magenta,purple);transform:scale(1.05);}
+
+/* ---------- Animations ---------- */
+@keyframes fadeIn{from{opacity:0;}to{opacity:1;}}
+@keyframes slideDown{from{opacity:0;transform:translateY(-20px);}to{opacity:1;transform:translateY(0);}}
+@keyframes textGlow{0%{text-shadow:0 0 5px purple;}100%{text-shadow:0 0 20px magenta;}}
+
+/* ---------- RPS Modal Styling ---------- */
+#rpsModal {
+  display: none;
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.85);
+  z-index: 1000;
+  display: none;           /* ✅ Added to center modal content */
+  justify-content: center; /* ✅ Added */
+  align-items: center;  
+  animation: fadeIn 0.5s ease;
+}
+.game-content {
+  background: linear-gradient(135deg, #1a1a2e, #0f3460);
+  border-radius: 20px;
+  width: 340px;
+  padding: 20px;
+  text-align: center;
+  box-shadow: 0 0 30px #ff007f;
+  animation: popIn 0.6s ease;
+}
+.close-btn {
+  position: absolute; /* ✅ Changed from float to absolute */
+  top: 122px;
+  right: 122px;
+  font-size: 28px;
+  cursor: pointer;
+  color: #fff;
+  transition: 0.3s;
+}
+
+.close-btn:hover { color: #ff007f; }
+
+.board {
+  display: grid;
+  grid-template-columns: repeat(3, 100px);
+  gap: 15px;
+  justify-content: center;
+  margin: 20px auto;
+}
+.cell {
+  width: 100px;
+  height: 100px;
+  font-size: 2.5em;
+  color: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #2b2b4f;
+  border-radius: 15px;
+  cursor: pointer;
+  transition: all 0.3s;
+}
+.cell:hover { background: #ff007f; transform: scale(1.1); }
+
+#rpsStatus {
+  font-size: 1.2em;
+  margin-top: 15px;
+  color: #66d4ff;
+  text-shadow: 0 0 10px #ff007f;
+  min-height: 40px;
+}
+
+@keyframes popIn {
+  from { transform: scale(0.8); opacity: 0; }
+  to { transform: scale(1); opacity: 1; }
+}
+@keyframes fadeIn {
+  from { opacity: 0; } 
+  to { opacity: 1; }
+}
+/* ---------- Tic-Tac-Toe Modal Styling ---------- */
+#tttModal {
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.85);
+  z-index: 1000;
+
+  display: none;           /* Hidden by default */
+  justify-content: center; /* Centers horizontally */
+  align-items: center;     /* Centers vertically */
+
+  animation: fadeIn 0.5s ease;
+}
+
+
+.ttt-content {
+  background: linear-gradient(135deg, #1a1a2e, #0f3460);
+  border-radius: 20px;
+  width: 340px;
+  padding: 20px;
+  text-align: center;
+  box-shadow: 0 0 30px #ff007f;
+  animation: popIn 0.6s ease;
+  position: relative; /* For close button */
+}
+
+.ttt-content .close-btn {
+  position: absolute; /* Top-right corner */
+  top: 10px;
+  right: 15px;
+  font-size: 28px;
+  cursor: pointer;
+  color: #fff;
+  transition: 0.3s;
+}
+
+.ttt-content .close-btn:hover {
+  color: #ff007f;
+}
+
+.ttt-board {
+  display: grid;
+  grid-template-columns: repeat(3, 100px);
+  gap: 8px;
+  justify-content: center;
+  margin: 20px auto;
+}
+
+.ttt-cell {
+  width: 100px;
+  height: 100px;
+  font-size: 2.5em;
+  color: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #2b2b4f;
+  border-radius: 15px;
+  cursor: pointer;
+  transition: all 0.3s;
+}
+
+.ttt-cell:hover {
+  background: #ff007f;
+  transform: scale(1.1);
+}
+
+#tttStatus {
+  font-size: 1.2em;
+  margin-top: 15px;
+  color: #66d4ff;
+  text-shadow: 0 0 10px #ff007f;
+  min-height: 40px;
+}
+
+/* Animations */
+@keyframes popIn {
+  from { transform: scale(0.8); opacity: 0; }
+  to { transform: scale(1); opacity: 1; }
+}
+@keyframes fadeIn {
+  from { opacity: 0; } 
+  to { opacity: 1; }
+}
+/* ---------- Snake Game Modal Styling ---------- */
+#snakeModal {
+  display: none; /* Hidden by default */
+  position: fixed;
+  inset: 0; /* top:0; right:0; bottom:0; left:0 */
+  background: rgba(0,0,0,0.85); /* semi-transparent background */
+  z-index: 1000;
+  justify-content: center; /* horizontal center */
+  align-items: center;     /* vertical center */
+  animation: fadeIn 0.5s ease;
+}
+
+.snake-content {
+  background: linear-gradient(135deg, #1a1a2e, #0f3460);
+  border-radius: 20px;
+  width: 360px;            /* fixed width */
+  max-width: 90%;          /* responsive */
+  padding: 20px;
+  text-align: center;
+  box-shadow: 0 0 30px #ff007f, 0 0 60px #ff6ec7;
+  animation: popIn 0.6s ease;
+  overflow: hidden;
+}
+
+#snakeCanvas {
+  width: 320px;
+  height: 320px;
+  max-width: 100%; /* responsive */
+  border: 3px solid #ff007f;
+  border-radius: 15px;
+  background: #2b2b4f;
+  display: block;
+  margin: 15px auto;
+}
+
+.close-btn {
+  float: right;
+  font-size: 28px;
+  cursor: pointer;
+  color: #fff;
+}
+.close-btn:hover {
+  color: #ff007f;
+}
+
+#snakeStatus {
+  font-size: 1.2em;
+  margin-top: 10px;
+  color: #66d4ff;
+  text-shadow: 0 0 10px #ff007f;
+  min-height: 30px;
+}
+
+/* ---------- QUIZ MODAL STYLING ---------- */
+#quizModal {
+  display: none;
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.85);
+  z-index: 1000;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  animation: fadeIn 0.5s ease;
+}
+
+#quizModal .game-content {
+  background: linear-gradient(135deg, #1a1a2e, #0f3460);
+  border-radius: 20px;
+  width: 400px;
+  padding: 25px;
+  text-align: center;
+  box-shadow: 0 0 30px #ff007f;
+  animation: popIn 0.6s ease;
+}
+
+#quizModal .close-btn {
+  float: right;
+  font-size: 28px;
+  cursor: pointer;
+  color: #fff;
+}
+
+#quizModal .close-btn:hover {
+  color: #ff007f;
+}
+
+@keyframes popIn {
+  from { transform: scale(0.8); opacity: 0; }
+  to { transform: scale(1); opacity: 1; }
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+
+/* ---------- Animations ---------- */
+@keyframes popIn {
+  from { transform: scale(0.8); opacity: 0; }
+  to { transform: scale(1); opacity: 1; }
+}
+@keyframes fadeIn {
+  from { opacity: 0; } 
+  to { opacity: 1; }
+}
+
+#reactionModal {
+  display: none;
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.85);
+  z-index: 1000;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  animation: fadeIn 0.5s ease;
+}
+
+#reactionModal .game-content {
+  background: linear-gradient(135deg, #1a1a2e, #0f3460);
+  border-radius: 20px;
+  width: 380px;
+  padding: 25px;
+  text-align: center;
+  box-shadow: 0 0 30px #ff007f;
+  animation: popIn 0.6s ease;
+}
+
+.reaction-box {
+  width: 200px;
+  height: 200px;
+  margin: 30px auto;
+  background: #2b2b4f;
+  border-radius: 20px;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  font-size: 1.3em;
+  color: #fff;
+  cursor: pointer;
+  transition: background 0.3s, transform 0.2s;
+}
+
+.reaction-box.ready {
+  background: #ff007f;
+  transform: scale(1.1);
+}
+
+.reaction-box.waiting {
+  background: #555;
+  cursor: not-allowed;
+}
+
+
+@keyframes popIn {
+  from { transform: scale(0.8); opacity: 0; }
+  to { transform: scale(1); opacity: 1; }
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+/* ---------- Memory Game Modal ---------- */
+#memoryModal {
+  display: none;
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.85);
+  z-index: 1000;
+  justify-content: center;
+  align-items: center;
+  animation: fadeIn 0.5s ease;
+}
+
+#memoryModal .game-content {
+  background: linear-gradient(135deg, #1a1a2e, #0f3460);
+  border-radius: 20px;
+  width: 380px;
+  padding: 20px;
+  text-align: center;
+  box-shadow: 0 0 30px #ff007f;
+  animation: popIn 0.6s ease;
+  color: white;
+}
+
+.memory-board {
+  display: grid;
+  grid-template-columns: repeat(4, 70px);
+  gap: 10px;
+  justify-content: center;
+  margin: 20px auto;
+}
+
+.memory-card {
+  width: 70px;
+  height: 70px;
+  perspective: 1000px;
+  cursor: pointer;
+}
+
+.memory-inner {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  text-align: center;
+  transition: transform 0.6s;
+  transform-style: preserve-3d;
+}
+
+.memory-card.flip .memory-inner {
+  transform: rotateY(180deg);
+}
+
+.memory-front, .memory-back {
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  border-radius: 10px;
+  backface-visibility: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.8em;
+}
+
+.memory-front {
+  background: #2b2b4f;
+  box-shadow: inset 0 0 10px #ff007f;
+}
+
+.memory-back {
+  background: #ff007f;
+  transform: rotateY(180deg);
+  box-shadow: 0 0 15px #ff007f;
+}
+
+.memory-status {
+  margin-top: 10px;
+  color: #66d4ff;
+  text-shadow: 0 0 10px #ff007f;
+  font-weight: 500;
+}
+
+/* Animations */
+@keyframes popIn {
+  from { transform: scale(0.8); opacity: 0; }
+  to { transform: scale(1); opacity: 1; }
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+/* ---------- Typing Speed Game ---------- */
+#typingModal {
+  display: none;
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.85);
+  z-index: 1000;
+  justify-content: center;
+  align-items: center;
+  animation: fadeIn 0.5s ease;
+}
+
+#typingModal .game-content {
+  background: linear-gradient(135deg, #1a1a2e, #0f3460);
+  border-radius: 20px;
+  width: 400px;
+  padding: 20px;
+  text-align: center;
+  box-shadow: 0 0 30px #ff007f;
+  animation: popIn 0.6s ease;
+  color: white;
+}
+
+.typing-text {
+  font-size: 1.2em;
+  margin: 15px auto;
+  color: #66d4ff;
+  text-shadow: 0 0 10px #ff007f;
+}
+
+.typing-input {
+  width: 90%;
+  padding: 10px;
+  font-size: 1em;
+  border: none;
+  border-radius: 10px;
+  margin: 10px auto;
+  outline: none;
+  background: #2b2b4f;
+  color: #fff;
+  box-shadow: inset 0 0 10px #ff007f;
+  transition: all 0.3s ease;
+}
+.typing-input:focus {
+  box-shadow: 0 0 15px #ff007f;
+  transform: scale(1.02);
+}
+
+.start-btn {
+  background: #ff007f;
+  color: #fff;
+  border: none;
+  border-radius: 10px;
+  padding: 8px 15px;
+  margin-top: 10px;
+  font-size: 1em;
+  cursor: pointer;
+  transition: all 0.3s;
+}
+.start-btn:hover {
+  background: #ff3399;
+  transform: scale(1.05);
+}
+
+.typing-status {
+  margin-top: 10px;
+  color: #66d4ff;
+  text-shadow: 0 0 10px #ff007f;
+  font-weight: 500;
+}
+
+@keyframes popIn {
+  from { transform: scale(0.8); opacity: 0; }
+  to { transform: scale(1); opacity: 1; }
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+/* ---------- Sliding Puzzle Game ---------- */
+#puzzleModal {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.85);
+    z-index: 1000;
+    justify-content: center;
+    align-items: center;
+    animation: fadeIn 0.5s ease;
+  }
+
+  .game-content {
+    background: linear-gradient(135deg, #1a1a2e, #0f3460);
+    border-radius: 20px;
+    width: 340px;
+    padding: 20px;
+    text-align: center;
+    box-shadow: 0 0 30px #ff007f;
+    animation: popIn 0.6s ease;
+  }
+
+  .close-btn {
+    float: right;
+    font-size: 28px;
+    cursor: pointer;
+    color: #fff;
+  }
+  .close-btn:hover {
+    color: #ff007f;
+  }
+
+  .puzzle-container {
+    display: grid;
+    grid-template-columns: repeat(3, 80px);
+    gap: 10px;
+    justify-content: center;
+    margin: 20px auto;
+  }
+
+  .puzzle-tile {
+    width: 80px;
+    height: 80px;
+    background: linear-gradient(135deg, #00d4ff, #0077ff);
+    border-radius: 12px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    color: white;
+    font-size: 1.8em;
+    font-weight: bold;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    box-shadow: 0 0 12px rgba(0,0,0,0.3);
+  }
+
+  .puzzle-tile:hover {
+    transform: scale(1.05);
+    background: linear-gradient(135deg, #ff007f, #7f00ff);
+  }
+
+  .empty {
+    background: transparent;
+    box-shadow: none;
+    cursor: default;
+  }
+
+  @keyframes fadeIn {
+    from { opacity: 0; }
+    to { opacity: 1; }
+  }
+
+  @keyframes popIn {
+    from { transform: scale(0.8); opacity: 0; }
+    to { transform: scale(1); opacity: 1; }
+  }
+ /* Modal styling */
+  #catchModal {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.85);
+    z-index: 1000;
+    justify-content: center;
+    align-items: center;
+    animation: fadeIn 0.5s ease;
+  }
+
+  .game-content {
+    background: linear-gradient(135deg, #1a1a2e, #0f3460);
+    border-radius: 20px;
+    width: 360px;
+    padding: 20px;
+    text-align: center;
+    box-shadow: 0 0 30px #ff007f;
+    animation: popIn 0.6s ease;
+  }
+
+  .close-btn {
+    float: right;
+    font-size: 28px;
+    cursor: pointer;
+    color: #fff;
+  }
+  .close-btn:hover {
+    color: #ff007f;
+  }
+
+  #catchGameArea {
+    width: 300px;
+    height: 400px;
+    background: rgba(255,255,255,0.1);
+    border-radius: 15px;
+    position: relative;
+    overflow: hidden;
+    margin: 20px auto;
+    box-shadow: 0 0 20px rgba(255,255,255,0.2);
+  }
+
+  .basket {
+    position: absolute;
+    bottom: 10px;
+    left: 130px;
+    width: 60px;
+    height: 40px;
+    background: linear-gradient(135deg, #ff007f, #ff4d4f);
+    border-radius: 10px;
+  }
+
+  .object {
+    position: absolute;
+    top: 0;
+    font-size: 28px;
+    animation: fall linear forwards;
+  }
+
+  @keyframes fadeIn {
+    from { opacity: 0; }
+    to { opacity: 1; }
+  }
+  @keyframes popIn {
+    from { transform: scale(0.8); opacity: 0; }
+    to { transform: scale(1); opacity: 1; }
+  }
+
+
+</style>
+</head>
+<body>
+
+<div class="toggle-btn" onclick="toggleDarkMode()">🌙 Dark/Light Mode</div>
+
+<div id="login-page">
+  <div class="login-box">
+    <h2>Login to GameBlog</h2>
+    <input type="text" id="username" placeholder="Username" required>
+    <input type="email" id="email" placeholder="Email ID" required>
+    <input type="password" id="password" placeholder="Password" required>
+    <button onclick="login()">Submit</button>
+  </div>
+</div>
+
+<div id="home-page">
+  <header>GameBlog</header>
+  <div class="tagline">Read. Play. Compete.</div>
+  <div class="game-grid" id="game-grid"></div>
+</div>
+
+<div class="modal" id="game-modal">
+  <div class="modal-content" id="modal-content">
+    <span class="close-btn" onclick="closeModal()">×</span>
+    <div id="game-container"></div>
+  </div>
+</div>
+
+<!-- RPS Modal HTML -->
+<div class="game-modal" id="rpsModal">
+  <div class="game-content">
+   <span class="close-btn" onclick="closeAllModals()">&times;</span>
+    <h2>Rock Paper Scissors</h2>
+    <div class="board" id="rpsBoard">
+      <div class="cell" onclick="playRPS('Rock')">✊</div>
+      <div class="cell" onclick="playRPS('Paper')">✋</div>
+      <div class="cell" onclick="playRPS('Scissors')">✌️</div>
+    </div>
+    <div id="rpsStatus"></div>
+  </div>
+</div>
+
+<!-- Tic-Tac-Toe Modal -->
+<div id="tttModal">
+  <div class="ttt-content">
+    <span class="close-btn" onclick="closeAllModals()">&times;</span>
+    <h2>Tic-Tac-Toe</h2>
+    <div class="ttt-board" id="tttBoard">
+      <!-- 9 cells -->
+      <div class="ttt-cell" onclick="tttClick(0)"></div>
+      <div class="ttt-cell" onclick="tttClick(1)"></div>
+      <div class="ttt-cell" onclick="tttClick(2)"></div>
+      <div class="ttt-cell" onclick="tttClick(3)"></div>
+      <div class="ttt-cell" onclick="tttClick(4)"></div>
+      <div class="ttt-cell" onclick="tttClick(5)"></div>
+      <div class="ttt-cell" onclick="tttClick(6)"></div>
+      <div class="ttt-cell" onclick="tttClick(7)"></div>
+      <div class="ttt-cell" onclick="tttClick(8)"></div>
+    </div>
+    <div id="tttStatus"></div>
+    <button onclick="closeTTT()">Exit</button>
+  </div>
+</div>
+
+<!-- Snake Modal -->
+<div id="snakeModal">
+  <div class="snake-content">
+    <span class="close-btn" onclick="closeAllModals()">&times;</span>
+    <h2>Snake Game</h2>
+    <canvas id="snakeCanvas" width="320" height="320"></canvas>
+    <div id="snakeStatus">Use arrow keys to play!</div>
+  </div>
+</div>
+
+
+<!-- 🎯 QUIZ / TRIVIA MODAL -->
+<div id="quizModal" class="game-modal">
+  <div class="game-content">
+    <span class="close-btn" onclick="closeAllModals()">&times;</span>
+    <h2 style="color:#66d4ff; text-shadow:0 0 10px #ff007f;">Quiz / Trivia</h2>
+
+    <div id="quizContainer" style="margin-top:20px; color:#fff;">
+      <!-- Quiz content will load here dynamically -->
+    </div>
+  </div>
+</div>
+
+<!-- ⚡ REACTION CLICK MODAL -->
+<div id="reactionModal" class="game-modal">
+  <div class="game-content">
+    <span class="close-btn" onclick="closeAllModals()">&times;</span>
+    <h2 style="color:#66d4ff; text-shadow:0 0 10px #ff007f;">⚡ Reaction Click Test</h2>
+    <div id="reactionContainer" style="margin-top:20px; color:#fff;"></div>
+  </div>
+</div>
+<!-- 🎴 Memory Game Modal -->
+<div id="memoryModal" class="game-modal">
+  <div class="game-content">
+    <span class="close-btn" onclick="closeAllModals()">&times;</span>
+    <h2>Memory Game</h2>
+    <p>Match all pairs to win!</p>
+    <div id="memoryBoard" class="memory-board"></div>
+    <p id="memoryStatus" class="memory-status">Moves: 0</p>
+  </div>
+</div>
+
+<!-- ⌨️ Typing Speed Game Modal -->
+<div id="typingModal" class="game-modal">
+  <div class="game-content">
+    <span class="close-btn" onclick="closeAllModals()">&times;</span>
+    <h2>Typing Speed Test</h2>
+    <p class="typing-info">Type the sentence as fast and accurately as you can!</p>
+    <div id="typingText" class="typing-text"></div>
+    <input id="typingInput" class="typing-input" type="text" placeholder="Start typing here..." disabled />
+    <p id="typingStatus" class="typing-status">Press Start to Begin</p>
+    <button class="start-btn" onclick="startTypingGame()">Start Test</button>
+    <button onclick="playTyping()">Play</button>
+  </div>
+</div>
+
+<!-- 🧩 Sliding Number Puzzle Game -->
+
+
+<p>Click play to start the puzzle!</p>
+<button onclick="openPuzzle()">Play</button>
+
+<!-- Puzzle Modal -->
+<div id="puzzleModal">
+  <div class="game-content">
+    <span class="close-btn" onclick="closeModalById('puzzleModal')">&times;</span>
+    <h2>Arrange 1–8 in order!</h2>
+    <div id="puzzleContainer" class="puzzle-container"></div>
+    <p id="puzzleStatus">Arrange numbers in order 1–8!</p>
+    <button onclick="resetPuzzle()">Restart</button>
+  </div>
+</div>
+
+
+<p>Click Play to start catching!</p>
+<button onclick="openCatch()">Play</button>
+
+<!-- Modal -->
+<div id="catchModal">
+  <div class="game-content">
+    <span class="close-btn" onclick="closeModalById('catchModal')">&times;</span>
+    <h2>Catch the Falling Objects!</h2>
+    <div id="catchGameArea">
+      <div id="basket" class="basket"></div>
+    </div>
+    <p id="catchStatus">Score: 0 | Missed: 0</p>
+    <button onclick="resetCatch()">Restart</button>
+  </div>
+</div>
+
+
+
+<script>
+// ---------- Dark Mode ----------
+function toggleDarkMode(){ document.body.classList.toggle('dark-mode'); }
+
+// ---------- Login ----------
+function login(){
+  const u=document.getElementById('username').value.trim();
+  const e=document.getElementById('email').value.trim();
+  const p=document.getElementById('password').value.trim();
+  if(!u||!e||!p){alert("Fill all fields");return;}
+  localStorage.setItem('username',u);
+  document.getElementById('login-page').style.display='none';
+  document.getElementById('home-page').style.display='block';
+  loadGames();
+}
+
+// ---------- Game Data ----------
+const games=[
+  {title:"Reaction Click",img:"rc.jpg",id:"reactionClick"},
+  {title:"Memory Game",img:"mg.avif",id:"memoryGame"},
+  {title:"Quiz / Trivia",img:"qg.avif",id:"quizGame"},
+  {title:"Tic-Tac-Toe",img:"ttt.png",id:"ticTacToe"},
+  {title:"Snake Game",img:"sg.webp",id:"snakeGame"},
+  {title:"Typing Speed",img:"ts.png",id:"typingGame"},
+  {title:"Sliding Puzzle",img:"sp.png",id:"puzzleGame"},
+  {title:"Catch Object",img:"cb.png",id:"catchGame"},
+  {title:"Rock-Paper-Scissors",img:"rps.avif",id:"rpsGame"}
+];
+
+// ---------- Render Game Cards ----------
+function loadGames(){
+  const grid=document.getElementById('game-grid');
+  games.forEach(game=>{
+    const card=document.createElement('div');
+    card.className='game-card';
+    card.innerHTML=`
+      <img src="${game.img}" alt="${game.title}">
+      <h3>${game.title}</h3>
+      <button onclick="playGame('${game.id}')">Play</button>
+      <div class="comments-box">
+        <div><span class="like-btn" onclick="toggleLike(this)">❤</span> Likes</div>
+        <div class="rating">
+          <span onclick="rateGame(this,1)">★</span>
+          <span onclick="rateGame(this,2)">★</span>
+          <span onclick="rateGame(this,3)">★</span>
+          <span onclick="rateGame(this,4)">★</span>
+          <span onclick="rateGame(this,5)">★</span>
+        </div>
+      </div>
+    `;
+    grid.appendChild(card);
+  });
+}
+
+// ---------- Likes & Ratings ----------
+function toggleLike(el){ el.classList.toggle('liked'); }
+function rateGame(el,r){ const stars=el.parentNode.querySelectorAll('span'); stars.forEach((s,i)=>s.classList.toggle('active',i<r)); }
+
+// ---------- Modal ----------
+function closeModal(){ 
+  document.getElementById('game-modal').style.display='none'; 
+  if(window.snakeInterval) clearInterval(window.snakeInterval);
+  if(window.balloonInterval) clearInterval(window.balloonInterval);
+  if(window.catchInterval) clearInterval(window.catchInterval);
+}
+
+// ---------- Play Game ----------
+function playGame(id){
+  const container=document.getElementById('game-container');
+  container.innerHTML="";
+  const modal=document.getElementById('game-modal');
+  modal.style.display='flex';
+
+  switch(id){
+    case "reactionClick":playReaction(container);break;
+    case "memoryGame":playMemory(container);break;
+    case "quizGame":playQuiz(container);break;
+    case "ticTacToe":openTTT();break;
+    case "snakeGame":openSnake();break;
+    case "typingGame":playTyping(container);break;
+    case "puzzleGame":openPuzzle(container);break;
+    case "rpsGame": openRPS(); break;
+    case "catchGame": openCatch(); break;
+  }
+}
+
+// ⚡ REACTION CLICK GAME FUNCTION
+function playReaction(container) {
+  const reactionModal = document.getElementById('reactionModal');
+  const reactionContainer = document.getElementById('reactionContainer');
+  reactionModal.style.display = 'flex';
+  reactionContainer.innerHTML = '';
+
+  let startTime, endTime, timeout;
+  let waiting = true;
+
+  const box = document.createElement('div');
+  box.className = 'reaction-box waiting';
+  box.textContent = 'Wait for it...';
+  reactionContainer.appendChild(box);
+
+  const status = document.createElement('p');
+  status.id = 'reactionStatus';
+  status.style.color = '#66d4ff';
+  reactionContainer.appendChild(status);
+
+  function startTest() {
+    status.textContent = '';
+    box.className = 'reaction-box waiting';
+    box.textContent = 'Wait for it...';
+    waiting = true;
+
+    // Random delay between 1 and 3 seconds
+    const delay = Math.random() * 2000 + 1000;
+    timeout = setTimeout(() => {
+      box.className = 'reaction-box ready';
+      box.textContent = 'Click!';
+      startTime = new Date().getTime();
+      waiting = false;
+    }, delay);
+  }
+
+  box.onclick = function() {
+    if (waiting) {
+      status.textContent = '⏱ Too Early! Wait for the color to change!';
+      status.style.color = '#ff4d4d';
+      clearTimeout(timeout);
+      setTimeout(startTest, 1500);
+    } else {
+      endTime = new Date().getTime();
+      const reactionTime = endTime - startTime;
+      box.className = 'reaction-box';
+      box.textContent = `⏰ ${reactionTime} ms`;
+      status.innerHTML = `
+        <span style="color:#00ff88;">Great!</span> Your reaction time was 
+        <strong>${reactionTime} ms</strong>.
+      `;
+      status.style.color = '#00ff88';
+      setTimeout(startTest, 2000); // restart automatically
+    }
+  };
+
+  // Start game
+  startTest();
+}
+
+// Tic-Tac-Toe
+// Open Tic-Tac-Toe modal
+function openTTT() {
+  document.getElementById('tttModal').style.display = 'flex';
+  document.getElementById('tttStatus').innerText = '';
+  tttBoard = Array(9).fill('');
+  document.querySelectorAll('.ttt-cell').forEach(c => c.innerText = '');
+}
+
+// Close Tic-Tac-Toe modal
+function closeTTT() {
+  document.getElementById('tttModal').style.display = 'none';
+}
+
+// Tic-Tac-Toe logic
+let tttBoard = Array(9).fill('');
+
+function tttClick(index) {
+  if (tttBoard[index] !== '') return; // Cell already filled
+
+  // Player move
+  tttBoard[index] = 'X';
+  document.querySelectorAll('.ttt-cell')[index].innerText = 'X';
+
+  // Check for win or tie
+  let winner = checkTTTWinner();
+  if (winner) {
+    document.getElementById('tttStatus').innerText = winner;
+    return;
+  }
+
+  // AI move
+  const empty = tttBoard.map((v,i)=>v===''?i:-1).filter(v=>v!==-1);
+  if (empty.length > 0) {
+    const aiMove = empty[Math.floor(Math.random()*empty.length)];
+    tttBoard[aiMove] = 'O';
+    document.querySelectorAll('.ttt-cell')[aiMove].innerText = 'O';
+    winner = checkTTTWinner();
+    if (winner) document.getElementById('tttStatus').innerText = winner;
+  }
+}
+
+// Check winner function
+function checkTTTWinner() {
+  const lines = [
+    [0,1,2],[3,4,5],[6,7,8],
+    [0,3,6],[1,4,7],[2,5,8],
+    [0,4,8],[2,4,6]
+  ];
+  for (let line of lines) {
+    const [a,b,c] = line;
+    if (tttBoard[a] && tttBoard[a] === tttBoard[b] && tttBoard[a] === tttBoard[c]) {
+      return tttBoard[a] === 'X' ? 'You Win!' : 'AI Wins!';
+    }
+  }
+  if (tttBoard.every(c => c !== '')) return 'Tie!';
+  return null;
+}
+
+// ---------- Snake Game JS ----------
+
+function openSnake() {
+  document.getElementById('snakeModal').style.display = 'flex';
+  startSnake();
+}
+
+function closeSnake() {
+  document.getElementById('snakeModal').style.display = 'none';
+  if(window.snakeInterval) clearInterval(window.snakeInterval);
+}
+
+// Snake Game
+function startSnake() {
+  const canvas = document.getElementById('snakeCanvas');
+  const ctx = canvas.getContext('2d');
+
+  let snake = [{x:160, y:160}]; // Start in center
+  let dx = 10, dy = 0;
+  let food = {x: Math.floor(Math.random()*32)*10, y: Math.floor(Math.random()*32)*10};
+  let score = 0;
+
+  function draw() {
+    ctx.fillStyle = '#2b2b4f';
+    ctx.fillRect(0, 0, 320, 320);
+
+    // Draw snake
+    ctx.fillStyle = '#0ff';
+    snake.forEach(s => ctx.fillRect(s.x, s.y, 10, 10));
+
+    // Draw food
+    ctx.fillStyle = '#ff007f';
+    ctx.fillRect(food.x, food.y, 10, 10);
+  }
+
+  function update() {
+    let head = {x: snake[0].x + dx, y: snake[0].y + dy};
+
+    // Wall collision
+    if(head.x < 0 || head.x >= 320 || head.y < 0 || head.y >= 320) {
+      clearInterval(window.snakeInterval);
+      alert('Game Over! Score: '+score);
+      closeSnake();
+      return;
+    }
+
+    // Self collision
+    for(let i=0;i<snake.length;i++){
+      if(head.x === snake[i].x && head.y === snake[i].y){
+        clearInterval(window.snakeInterval);
+        alert('Game Over! Score: '+score);
+        closeSnake();
+        return;
+      }
+    }
+
+    snake.unshift(head);
+
+    // Eat food
+    if(head.x === food.x && head.y === food.y){
+      score++;
+      document.getElementById('snakeStatus').innerText = 'Score: ' + score;
+      food = {x: Math.floor(Math.random()*32)*10, y: Math.floor(Math.random()*32)*10};
+    } else {
+      snake.pop();
+    }
+
+    draw();
+  }
+
+  document.onkeydown = function(e){
+    if(e.key==='ArrowUp' && dy===0){ dx=0; dy=-10; }
+    else if(e.key==='ArrowDown' && dy===0){ dx=0; dy=10; }
+    else if(e.key==='ArrowLeft' && dx===0){ dx=-10; dy=0; }
+    else if(e.key==='ArrowRight' && dx===0){ dx=10; dy=0; }
+  };
+
+  if(window.snakeInterval) clearInterval(window.snakeInterval);
+  window.snakeInterval = setInterval(update, 150); // slower speed
+}
+
+
+// Rock-Paper-Scissors
+function openRPS(){
+  document.getElementById('rpsModal').style.display = 'flex';
+  document.getElementById('rpsStatus').innerText = '';
+}
+
+function closeRPS(){
+  document.getElementById('rpsModal').style.display = 'none';
+}
+
+function playRPS(userChoice){
+  const options = ['Rock','Paper','Scissors'];
+  const aiChoice = options[Math.floor(Math.random()*3)];
+  let result = '';
+
+  if(userChoice === aiChoice) result = "Tie!";
+  else if(
+    (userChoice==='Rock' && aiChoice==='Scissors') ||
+    (userChoice==='Paper' && aiChoice==='Rock') ||
+    (userChoice==='Scissors' && aiChoice==='Paper')
+  ) result = "You Win!";
+  else result = "AI Wins!";
+
+  document.getElementById('rpsStatus').innerText = 
+    `You: ${userChoice} | AI: ${aiChoice} → ${result}`;
+}
+
+
+// ---------- Memory Game ----------
+// 🧠 Memory Game
+function playMemory() {
+  const modal = document.getElementById('memoryModal');
+  modal.style.display = 'flex';
+  
+  const board = document.getElementById('memoryBoard');
+  const status = document.getElementById('memoryStatus');
+  board.innerHTML = '';
+  status.textContent = 'Moves: 0';
+  
+  const symbols = ['🍎','🍋','🍒','🍇','🍉','🍊','🥝','🍍'];
+  let cards = [...symbols, ...symbols];
+  cards.sort(() => 0.5 - Math.random());
+  
+  let flipped = [];
+  let matched = [];
+  let moves = 0;
+  
+  cards.forEach(symbol => {
+    const card = document.createElement('div');
+    card.classList.add('memory-card');
+    card.innerHTML = `
+      <div class="memory-inner">
+        <div class="memory-front"></div>
+        <div class="memory-back">${symbol}</div>
+      </div>
+    `;
+    board.appendChild(card);
+    
+    card.addEventListener('click', () => {
+      if (flipped.length < 2 && !card.classList.contains('flip') && !matched.includes(card)) {
+        card.classList.add('flip');
+        flipped.push({card, symbol});
+        
+        if (flipped.length === 2) {
+          moves++;
+          status.textContent = `Moves: ${moves}`;
+          if (flipped[0].symbol === flipped[1].symbol) {
+            matched.push(flipped[0].card, flipped[1].card);
+            flipped = [];
+            if (matched.length === cards.length) {
+              setTimeout(() => {
+                status.textContent = `🎉 You Won in ${moves} moves!`;
+              }, 500);
+            }
+          } else {
+            setTimeout(() => {
+              flipped[0].card.classList.remove('flip');
+              flipped[1].card.classList.remove('flip');
+              flipped = [];
+            }, 800);
+          }
+        }
+      }
+    });
+  });
+}
+
+
+// ---------- Quiz / Trivia ----------
+// 🎯 QUIZ GAME FUNCTION
+function playQuiz(container) {
+  const quizModal = document.getElementById('quizModal');
+  const quizContainer = document.getElementById('quizContainer');
+  quizModal.style.display = 'flex';
+  quizContainer.innerHTML = ''; // clear previous quiz content
+
+  // Quiz Questions
+  const questions = [
+    {
+      question: "Which language is used to style web pages?",
+      options: ["HTML", "JQuery", "CSS", "XML"],
+      answer: 2
+    },
+    {
+      question: "Which of the following is not a programming language?",
+      options: ["Python", "HTML", "Java", "C++"],
+      answer: 1
+    },
+    {
+      question: "Inside which HTML element do we put JavaScript?",
+      options: ["<js>", "<javascript>", "<script>", "<code>"],
+      answer: 2
+    },
+    {
+      question: "What does JSON stand for?",
+      options: ["Java Source Object Notation", "JavaScript Object Notation", "Java Simple Object Name", "None"],
+      answer: 1
+    },
+    {
+      question: "Which symbol is used for comments in JavaScript?",
+      options: ["//", "/*", "#", "<!--"],
+      answer: 0
+    }
+  ];
+
+  let currentQuestion = 0;
+  let score = 0;
+
+  // Function to show question
+  function showQuestion() {
+    const q = questions[currentQuestion];
+    quizContainer.innerHTML = `
+      <h3 style="color:#66d4ff;">Question ${currentQuestion + 1} of ${questions.length}</h3>
+      <p style="font-size:1.2em; margin:10px 0;">${q.question}</p>
+      <div id="optionsContainer"></div>
+      <p id="quizStatus" style="margin-top:10px; color:#ffae00;"></p>
+    `;
+
+    const optionsContainer = document.getElementById('optionsContainer');
+    q.options.forEach((opt, i) => {
+      const btn = document.createElement('button');
+      btn.innerText = opt;
+      btn.style.cssText = `
+        display:block;
+        width:90%;
+        margin:10px auto;
+        padding:10px;
+        background:#2b2b4f;
+        color:white;
+        border:none;
+        border-radius:10px;
+        cursor:pointer;
+        transition:all 0.3s;
+      `;
+      btn.addEventListener('mouseover', () => btn.style.background = '#ff007f');
+      btn.addEventListener('mouseout', () => btn.style.background = '#2b2b4f');
+      btn.addEventListener('click', () => checkAnswer(i));
+      optionsContainer.appendChild(btn);
+    });
+  }
+
+  // Check answer and go to next
+  function checkAnswer(selected) {
+    const status = document.getElementById('quizStatus');
+    if (selected === questions[currentQuestion].answer) {
+      score++;
+      status.innerText = "✅ Correct!";
+      status.style.color = "#00ff88";
+    } else {
+      status.innerText = "❌ Wrong!";
+      status.style.color = "#ff4d4d";
+    }
+
+    setTimeout(() => {
+      currentQuestion++;
+      if (currentQuestion < questions.length) {
+        showQuestion();
+      } else {
+        showResult();
+      }
+    }, 1000);
+  }
+
+  // Show result
+  function showResult() {
+    quizContainer.innerHTML = `
+      <h3 style="color:#66d4ff;">🎉 Quiz Completed!</h3>
+      <p style="font-size:1.2em; margin:10px 0;">Your Score: ${score} / ${questions.length}</p>
+      <button onclick="restartQuiz()" style="
+        background:#ff007f;
+        border:none;
+        padding:10px 20px;
+        border-radius:10px;
+        color:#fff;
+        cursor:pointer;
+        transition:0.3s;
+      ">Play Again</button>
+      <button onclick="closeModal()" style="
+        background:#2b2b4f;
+        border:none;
+        padding:10px 20px;
+        border-radius:10px;
+        color:#fff;
+        cursor:pointer;
+        margin-left:10px;
+      ">Exit</button>
+    `;
+  }
+
+  // Restart quiz
+  window.restartQuiz = function() {
+    currentQuestion = 0;
+    score = 0;
+    showQuestion();
+  }
+
+  // Start the first question
+  showQuestion();
+}
+
+// 🔒 Close Modal Function
+function closeModal() {
+  const modals = document.querySelectorAll('.game-modal');
+  modals.forEach(m => m.style.display = 'none');
+}
+
+
+
+// ---------- Typing Speed ----------
+// ⌨️ Typing Speed Game
+let typingStartTime, typingInterval;
+
+function playTyping() {
+  const modal = document.getElementById('typingModal');
+  modal.style.display = 'flex';
+  resetTypingGame();
+}
+
+function resetTypingGame() {
+  const text = document.getElementById('typingText');
+  const input = document.getElementById('typingInput');
+  const status = document.getElementById('typingStatus');
+  text.textContent = '';
+  input.value = '';
+  input.disabled = true;
+  status.textContent = 'Press Start to Begin';
+  clearInterval(typingInterval);
+}
+
+function startTypingGame() {
+  const sentences = [
+    "The quick brown fox jumps over the lazy dog",
+    "Coding is fun when you learn step by step",
+    "JavaScript makes websites dynamic and interactive",
+    "Practice typing every day to improve your speed",
+    "Creativity is intelligence having fun"
+  ];
+
+  const text = document.getElementById('typingText');
+  const input = document.getElementById('typingInput');
+  const status = document.getElementById('typingStatus');
+
+  const targetText = sentences[Math.floor(Math.random() * sentences.length)];
+  text.textContent = targetText;
+  input.value = '';
+  input.disabled = false;
+  input.focus();
+  
+  let correctChars = 0;
+  typingStartTime = new Date().getTime();
+  
+  input.oninput = () => {
+    const typed = input.value;
+    if (targetText.startsWith(typed)) {
+      correctChars = typed.length;
+      status.textContent = 'Keep going...';
+      input.style.color = '#00ff99';
+    } else {
+      input.style.color = '#ff5555';
+      status.textContent = 'Oops! Mistyped.';
+    }
+
+    if (typed === targetText) {
+      const endTime = new Date().getTime();
+      const timeTaken = (endTime - typingStartTime) / 1000; // in seconds
+      const words = targetText.split(" ").length;
+      const wpm = Math.round((words / timeTaken) * 60);
+      status.textContent = `🎉 Done! Speed: ${wpm} WPM`;
+      input.disabled = true;
+    }
+  };
+}
+
+
+// ---------- Sliding Puzzle 3x3 ----------
+function openPuzzle() {
+  document.getElementById('puzzleModal').style.display = 'flex';
+  resetPuzzle();
+}
+
+function closeModalById(id) {
+  const el = document.getElementById(id);
+  if (el) el.style.display = 'none';
+}
+
+function resetPuzzle() {
+  const container = document.getElementById('puzzleContainer');
+  container.innerHTML = '';
+
+  let numbers = [...Array(8).keys()].map(n => n + 1);
+  numbers.push(''); // empty
+  numbers.sort(() => Math.random() - 0.5);
+
+  numbers.forEach(num => {
+    const tile = document.createElement('div');
+    tile.classList.add('puzzle-tile');
+    if (num === '') tile.classList.add('empty');
+    tile.textContent = num;
+    tile.onclick = () => moveTile(tile);
+    container.appendChild(tile);
+  });
+
+  document.getElementById('puzzleStatus').textContent = 'Arrange numbers in order 1–8!';
+}
+
+function moveTile(tile) {
+  const container = document.getElementById('puzzleContainer');
+  const tiles = Array.from(container.children);
+  const index = tiles.indexOf(tile);
+  const emptyIndex = tiles.findIndex(t => t.classList.contains('empty'));
+
+  const validMoves = [emptyIndex - 1, emptyIndex + 1, emptyIndex - 3, emptyIndex + 3];
+  if (validMoves.includes(index)) {
+    [tiles[index].textContent, tiles[emptyIndex].textContent] =
+      [tiles[emptyIndex].textContent, tiles[index].textContent];
+    tiles[index].classList.toggle('empty');
+    tiles[emptyIndex].classList.toggle('empty');
+  }
+
+  checkWin();
+}
+
+function checkWin() {
+  const tiles = Array.from(document.querySelectorAll('#puzzleContainer .puzzle-tile'));
+  const current = tiles.map(t => t.textContent);
+  const win = ['1','2','3','4','5','6','7','8',''];
+  if (JSON.stringify(current) === JSON.stringify(win)) {
+    document.getElementById('puzzleStatus').textContent = '🎉 You solved it!';
+  }
+}
+
+
+
+// ---------- Catch the Falling Object ----------
+let catchScore = 0;
+let missed = 0;
+let catchInterval;
+let basketX = 130;
+
+function openCatch() {
+  document.getElementById('catchModal').style.display = 'flex';
+  resetCatch();
+}
+
+function closeModalById(id) {
+  const el = document.getElementById(id);
+  if (el) el.style.display = 'none';
+  clearInterval(catchInterval);
+  document.onkeydown = null;
+}
+
+function resetCatch() {
+  catchScore = 0;
+  missed = 0;
+  document.getElementById('catchStatus').textContent = 'Score: 0 | Missed: 0';
+  const area = document.getElementById('catchGameArea');
+  area.innerHTML = '<div id="basket" class="basket"></div>';
+  const basket = document.getElementById('basket');
+  basketX = 130;
+  basket.style.left = basketX + 'px';
+
+  document.onkeydown = e => {
+    if (e.key === 'ArrowLeft' && basketX > 10) basketX -= 15;
+    if (e.key === 'ArrowRight' && basketX < 230) basketX += 15;
+    basket.style.left = basketX + 'px';
+  };
+
+  clearInterval(catchInterval);
+  catchInterval = setInterval(spawnObject, 1200);
+}
+
+function spawnObject() {
+  const area = document.getElementById('catchGameArea');
+  const object = document.createElement('div');
+  object.classList.add('object');
+  const emojis = ['🍎', '🍊', '🍒', '🍇', '🍩'];
+  object.textContent = emojis[Math.floor(Math.random() * emojis.length)];
+  const startX = Math.random() * 270;
+  object.style.left = startX + 'px';
+  area.appendChild(object);
+
+  let posY = 0;
+  const fallSpeed = 3;
+  const interval = setInterval(() => {
+    posY += fallSpeed;
+    object.style.top = posY + 'px';
+
+    const basket = document.getElementById('basket');
+    const basketRect = basket.getBoundingClientRect();
+    const objectRect = object.getBoundingClientRect();
+
+    // Collision check
+    if (objectRect.bottom >= basketRect.top &&
+        objectRect.left >= basketRect.left &&
+        objectRect.right <= basketRect.right) {
+      catchScore++;
+      document.getElementById('catchStatus').textContent = `Score: ${catchScore} | Missed: ${missed}`;
+      object.remove();
+      clearInterval(interval);
+    }
+
+    if (posY > 400) {
+      missed++;
+      document.getElementById('catchStatus').textContent = `Score: ${catchScore} | Missed: ${missed}`;
+      object.remove();
+      clearInterval(interval);
+      if (missed >= 3) {
+        gameOver();
+      }
+    }
+  }, 30);
+}
+
+function gameOver() {
+  clearInterval(catchInterval);
+  document.getElementById('catchStatus').textContent = `Game Over! Final Score: ${catchScore}`;
+}
+/* ====== Universal Modal Open/Close + Game Cleanup ====== */
+
+// ✅ List of all modal IDs used in your project
+const ALL_MODAL_IDS = [
+  'game-modal', 'rpsModal', 'tttModal', 'snakeModal',
+  'quizModal', 'reactionModal', 'memoryModal',
+  'typingModal', 'slidingModal', 'catchModal'
+];
+
+/* ---------- Clear all game intervals, animations, and handlers ---------- */
+function clearGameLoopsAndHandlers() {
+  // Common interval variable names used by games
+  const intervalNames = [
+    'snakeInterval',
+    'catchInterval',
+    'memoryInterval',
+    'reactionInterval',
+    'quizInterval',
+    'typingInterval',
+    'rpsInterval',
+    'tttInterval',
+    'slidingInterval'
+  ];
+
+  // Stop all intervals if active
+  intervalNames.forEach(name => {
+    if (window[name]) {
+      clearInterval(window[name]);
+      window[name] = null;
+    }
+  });
+
+  // Also remove animation frames if any were set
+  if (window.animationFrameId) {
+    cancelAnimationFrame(window.animationFrameId);
+    window.animationFrameId = null;
+  }
+
+  // Remove global event listeners that might interfere between games
+  document.onkeydown = null;
+  document.onkeyup = null;
+  document.onclick = null;
+  document.onmousemove = null;
+
+  // You can add specific cleanups for games if needed:
+  // Example: reset game boards or clear timeouts
+  if (window.gameTimeouts) {
+    window.gameTimeouts.forEach(t => clearTimeout(t));
+    window.gameTimeouts = [];
+  }
+}
+
+/* ---------- Close all modals safely ---------- */
+function closeAllModals() {
+  // Hide all known modal IDs
+  ALL_MODAL_IDS.forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.style.display = 'none';
+  });
+
+  // Also hide dynamically generated modals (with .game-modal class)
+  document.querySelectorAll('.game-modal').forEach(m => (m.style.display = 'none'));
+
+  // Clean up all game loops/handlers
+  clearGameLoopsAndHandlers();
+}
+
+/* ---------- Close one modal only ---------- */
+function closeModalById(id) {
+  const el = document.getElementById(id);
+  if (el) el.style.display = 'none';
+  clearGameLoopsAndHandlers();
+}
+
+/* ---------- Universal short alias ---------- */
+function closeModal() {
+  closeAllModals();
+}
+
+/* ---------- Open a modal by ID ---------- */
+function openModalById(id) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  el.style.display = 'flex'; // flex ensures centered display
+}
+
+/* ====== Usage Notes ======
+✅ Add close button to every modal like:
+   <span class="close-btn" onclick="closeAllModals()">&times;</span>
+
+✅ Example: openModalById('snakeModal')
+
+✅ If you want to close only one modal:
+   <button onclick="closeModalById('quizModal')">Close</button>
+
+✅ This script ensures no overlapping game intervals or handlers.
+============================================================== */
+
+</script>
+</body>
+</html>
